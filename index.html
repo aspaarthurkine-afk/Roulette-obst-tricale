@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roulette obstétricale</title>
+<meta name="theme-color" content="#7d4a9e">
+<meta name="description" content="Roulette obstétricale : terme, DPA, hauteur utérine et calendrier du suivi de grossesse.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Roulette">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, clinique, tendre — un outil de consultation de sage-femme
+   IDEA: la roulette cartonnée des labos : disque des SA qui tourne sur un calendrier fixe
+   PICTURE: la roue elle-même, grande, qui pivote quand on change la DDR, aiguille sur la date de consultation
+   COLOUR and TYPE: blanc, violet mauve dominant, lavande en soutien, aiguille violet profond ; Manrope 800/600/400
+   LAYOUT: réglages et résultat à gauche, roue à droite ; puis calendrier de suivi en liste à dates suspendues, congé maternité */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16121b);--ink:light-dark(#241c2b,#f3eef8);--mut:light-dark(#6b6175,#b6aac2);
+--card:light-dark(#ffffff,#211a29);--line:light-dark(#e7e0ee,#392f44);--rose:light-dark(#7d4a9e,#c9a3e6);
+--blush:light-dark(#efe6f6,#33263f);--t1:light-dark(#f4eefa,#2a2134);--t2:light-dark(#dccbec,#463457);--t3:light-dark(#b393d3,#6b4c88);
+--acc:light-dark(#4b2a6b,#e3cdf5);--soft:light-dark(#f7f3fb,#1d1724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800}
+.lead{color:var(--mut);margin:0;max-width:60ch}
+header.band{padding-bottom:12px}
+.main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.panel{display:grid;gap:16px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.tabs button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--mut);font:600 14px Manrope,sans-serif;cursor:pointer;padding:4px 6px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--rose);box-shadow:0 1px 3px #0002}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select{width:100%;min-height:44px;font:16px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.warn{color:var(--rose)}
+.refrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:end}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:600 14px Manrope,sans-serif;cursor:pointer;padding:0 12px}
+.btn.pri{background:var(--rose);border-color:var(--rose);color:var(--card)}
+.res{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.big{font-size:clamp(40px,6vw,60px);font-weight:800;line-height:1;color:var(--rose);white-space:nowrap}
+.big small{font-size:.5em;color:var(--ink)}
+.res dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:16px 0 0}
+.res dt{color:var(--mut);font-size:14px}.res dd{margin:0;font-weight:600;text-align:right}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.fig{position:relative;width:100%;max-width:640px;aspect-ratio:1;margin:0 auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+#disc,#needle{transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.figcap{text-align:center;font-size:13px;color:var(--mut);margin:8px 0 0}
+.list{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.when{font-weight:800}.when span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.what b{font-weight:600}.what p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--blush);color:var(--rose);margin-left:6px;white-space:nowrap}
+.st{font-size:13px;font-weight:600;white-space:nowrap;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mut)}
+.st.now{background:var(--acc);color:var(--card)}
+.list li.past{opacity:.55}
+.send{margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.send h3{font-size:22px;margin:0 0 4px;font-weight:800;color:var(--rose)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;min-height:36px}.chk input{width:20px;min-height:20px;accent-color:var(--rose)}
+textarea{width:100%;font:15px/1.5 Manrope,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;resize:vertical}
+.btn.link{display:inline-flex;align-items:center;text-decoration:none}
+.cong{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:end;margin-top:16px}
+.bar{display:flex;height:44px;border-radius:12px;overflow:hidden;font-size:13px;font-weight:600}
+.bar div{display:flex;align-items:center;justify-content:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.bar .pre{background:var(--t2)}.bar .post{background:var(--rose);color:var(--card)}
+.dates{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:6px;flex-wrap:wrap}
+footer{font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+footer p{max-width:80ch;margin:0 0 6px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.wheelcol{order:-1}}
+@media(max-width:600px){.list li{grid-template-columns:minmax(0,1fr) auto}.list .what{grid-column:1/-1;grid-row:2}.cong{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#disc,#needle{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Roulette obstétricale</h1>
+<p class="lead">Terme, date prévue d'accouchement et calendrier du suivi de grossesse, à partir de la DDR, du début de grossesse ou d'une échographie de datation.</p>
+</div></header>
+
+<section class="band" style="padding-top:12px"><div class="wrap main">
+<div class="panel">
+  <div class="tabs" role="tablist" aria-label="Point de départ">
+    <button role="tab" data-m="ddr" aria-selected="true">DDR</button>
+    <button role="tab" data-m="conc" aria-selected="false">Début grossesse</button>
+    <button role="tab" data-m="echo" aria-selected="false">Écho LCC</button>
+  </div>
+  <div data-p="ddr">
+    <div class="row">
+      <div><label for="ddr">Date des dernières règles</label><input type="date" id="ddr"></div>
+      <div><label for="cyc">Durée du cycle (j)</label><input type="number" id="cyc" min="21" max="45" value="28" inputmode="numeric"></div>
+    </div>
+    <p class="hint">Cycle différent de 28 j : l'ovulation est décalée d'autant.</p>
+  </div>
+  <div data-p="conc" hidden>
+    <label for="conc">Date de début de grossesse (conception)</label><input type="date" id="conc">
+  </div>
+  <div data-p="echo" hidden>
+    <div class="row">
+      <div><label for="edate">Date de l'échographie</label><input type="date" id="edate"></div>
+      <div><label for="lcc">LCC (mm)</label><input type="number" id="lcc" min="10" max="90" step="0.1" value="62" inputmode="decimal"></div>
+    </div>
+    <p class="hint" id="echoInfo"></p>
+  </div>
+  <div class="row">
+    <div><label for="conv">Calcul de la DPA</label>
+      <select id="conv"><option value="fr">France : début + 9 mois (≈ 41 SA)</option><option value="oms">OMS / Naegele : DDR + 280 j (40 SA)</option></select></div>
+    <div><label for="ref">Date de consultation</label><input type="date" id="ref"></div>
+  </div>
+  <div class="refrow">
+    <span class="hint" style="margin:0 0 12px">Déplacer la date</span>
+    <button class="btn" id="m7" aria-label="Moins 7 jours">−7 j</button>
+    <button class="btn" id="p7" aria-label="Plus 7 jours">+7 j</button>
+    <button class="btn" id="tod">Aujourd'hui</button>
+  </div>
+
+  <div class="res" aria-live="polite">
+    <div class="hint" style="margin:0 0 6px" id="refTxt"></div>
+    <div class="big" id="terme"></div>
+    <dl>
+      <dt>DPA</dt><dd id="oDpa"></dd>
+      <dt>Début de grossesse</dt><dd id="oConc"></dd>
+      <dt>DDR (corrigée)</dt><dd id="oDdr"></dd>
+      <dt>Période</dt><dd id="oMois"></dd>
+      <dt>Hauteur utérine attendue</dt><dd id="oHu"></dd>
+      <dt>Avant la DPA</dt><dd id="oRest"></dd>
+    </dl>
+    <div class="inline">
+      <label for="qw" style="margin:0">Date à</label>
+      <input id="qw" type="number" min="0" max="44" value="32" style="width:76px" aria-label="Semaines d'aménorrhée"><span>SA +</span>
+      <input id="qj" type="number" min="0" max="6" value="0" style="width:64px" aria-label="Jours"><span>j :</span>
+      <b id="qOut"></b>
+    </div>
+    <div class="inline"><button class="btn pri" id="copy">Copier le résumé</button><span class="hint" id="copyMsg" style="margin:0"></span></div>
+  </div>
+</div>
+
+<div class="wheelcol">
+  <div class="fig"><svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Roulette : disque des semaines d'aménorrhée sur un calendrier annuel">
+    <g id="cal"></g>
+    <g id="disc"></g>
+    <g id="center"></g>
+    <g id="needle"></g>
+  </svg></div>
+  <p class="figcap">Cliquez sur la roue pour lire le terme à une autre date.</p>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Calendrier du suivi</h2>
+  <p class="lead">Repères du suivi prénatal en France, calculés pour cette grossesse et situés par rapport à la date de consultation.</p>
+  <ul class="list" id="evts"></ul>
+
+  <div class="send" id="send">
+    <h3>Envoyer à la patiente</h3>
+    <p class="hint" style="margin:0 0 14px">Un message clair, sans jargon, à coller dans un SMS ou un mail, et une fiche PDF d'une seule page à lui transmettre. Rien n'est enregistré.</p>
+    <div class="sgrid">
+      <div><label for="pName">Prénom de la patiente</label><input id="pName" autocomplete="off" placeholder="Facultatif"></div>
+      <div><label for="pSign">Signature</label><input id="pSign" autocomplete="off" placeholder="Ex. : Votre sage-femme"></div>
+      <div><label for="pMail">Adresse e-mail</label><input id="pMail" type="email" autocomplete="off" placeholder="Facultatif"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="pFut" checked> Seulement les étapes à venir</label>
+    <label class="chk"><input type="checkbox" id="pCond" checked> Inclure les examens conditionnels (Rh−, facteurs de risque)</label>
+    <textarea id="pTxt" rows="14" aria-label="Message pour la patiente"></textarea>
+    <div class="inline">
+      <button class="btn pri" id="pCopy">Copier le message</button>
+      <button class="btn" id="pPdf" hidden>Télécharger la fiche PDF</button>
+      <button class="btn" id="pShare" hidden>Partager le message</button>
+      <a class="btn link" id="pMailA" href="#">Ouvrir dans la messagerie</a>
+      <span class="hint" id="pMsg" style="margin:0"></span>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Congé maternité</h2>
+  <div class="cong">
+    <div><label for="sit">Situation</label>
+      <select id="sit">
+        <option value="6,10">1er ou 2e enfant</option>
+        <option value="8,18">3e enfant ou plus</option>
+        <option value="12,22">Jumeaux</option>
+        <option value="24,22">Triplés ou plus</option>
+      </select></div>
+    <div><div class="bar" id="cBar"></div><div class="dates" id="cDates"></div></div>
+  </div>
+  <p class="hint" style="margin-top:10px">Durées légales calculées sur la DPA ; une partie du congé prénatal peut être reportée après la naissance sur avis médical.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Datation échographique : formule de Robinson (âge en jours = 8,052 × √LCC + 23,73), recommandée pour une LCC de 45 à 84 mm (11 à 13 SA + 6 j).</p>
+  <p>Hauteur utérine : repère classique de 4 cm par mois révolu jusqu'au 7e mois (28 cm), puis 30 cm au 8e et 32 cm au 9e, à ± 2 cm.</p>
+  <p>Application installable : sur téléphone, « Ajouter à l'écran d'accueil » ; elle fonctionne ensuite hors connexion.</p>
+  <p>Outil d'aide au calcul : il ne remplace ni le jugement clinique ni le protocole de la maternité. La date d'exemple au chargement est fictive.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DAY=864e5, Y=365.2425, C=300, NS='http://www.w3.org/2000/svg';
+const toN=s=>{if(!s)return null;const p=s.split('-').map(Number);if(p.length<3||p.some(isNaN))return null;return Math.round(Date.UTC(p[0],p[1]-1,p[2])/DAY)};
+const toISO=n=>new Date(n*DAY).toISOString().slice(0,10);
+const fL=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const fM=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const fS=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'});
+const fMo=new Intl.DateTimeFormat('fr-FR',{month:'short',timeZone:'UTC'});
+const F=n=>fM.format(new Date(n*DAY)), FL=n=>fL.format(new Date(n*DAY)), FS=n=>fS.format(new Date(n*DAY));
+const yr=n=>new Date(n*DAY).getUTCFullYear(), F1=(a,b)=>yr(a)===yr(b)?FS(a):F(a);
+const addM=(n,k)=>{const d=new Date(n*DAY),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+k);
+  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return Math.round(d.getTime()/DAY)};
+const SA=d=>{if(d<0)return 'avant la DDR';const w=Math.floor(d/7),j=d-w*7;return w+' SA'+(j?' + '+j+' j':'')};
+const ord=k=>k===1?'1er':k+'e';
+const t=new Date(), TODAY=Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/DAY);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let mode='ddr', rotCur=null, needCur=null, S=null, EV=null, CONG=[6,10], dirty=false, DL=null;
+$('ddr').value=toISO(TODAY-162); $('conc').value=toISO(TODAY-148); $('edate').value=toISO(TODAY-70); $('ref').value=toISO(TODAY);
+
+const P=(a,r)=>{const x=a*Math.PI/180;return [(C+r*Math.sin(x)).toFixed(2),(C-r*Math.cos(x)).toFixed(2)]};
+const sec=(a1,a2,r1,r2)=>{const L=a2-a1>180?1:0,[x1,y1]=P(a1,r2),[x2,y2]=P(a2,r2),[x3,y3]=P(a2,r1),[x4,y4]=P(a1,r1);
+  return `M${x1} ${y1}A${r2} ${r2} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${L} 0 ${x4} ${y4}Z`};
+const arc=(a1,a2,r)=>{const [x1,y1]=P(a1,r),[x2,y2]=P(a2,r);return `M${x1} ${y1}A${r} ${r} 0 ${a2-a1>180?1:0} 1 ${x2} ${y2}`};
+const A=n=>(((n%Y)+Y)%Y)/Y*360;          // angle calendaire d'une date
+const K=k=>k/Y*360;                       // angle d'un nombre de jours depuis la DDR
+const tline=(a,r1,r2,st)=>{const [x1,y1]=P(a,r1),[x2,y2]=P(a,r2);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="${st}"/>`};
+const ttext=(a,r,txt,st)=>{const [x,y]=P(a,r);return `<text x="${x}" y="${y}" transform="rotate(${a.toFixed(2)} ${x} ${y})" text-anchor="middle" dominant-baseline="central" style="${st}">${txt}</text>`};
+
+function compute(){
+  const ref=toN($('ref').value); let ddr=null, info='';
+  if(mode==='ddr'){const v=toN($('ddr').value),c=Math.min(45,Math.max(21,+$('cyc').value||28));if(v!=null)ddr=v+(c-28)}
+  else if(mode==='conc'){const v=toN($('conc').value);if(v!=null)ddr=v-14}
+  else{const e=toN($('edate').value),l=parseFloat($('lcc').value);
+    if(e!=null&&l>0){const ga=Math.round(8.052*Math.sqrt(l)+23.73);ddr=e-ga;
+      info=`À l'écho : ${SA(ga)}.`+(l<45||l>84?' <span class="warn">LCC hors de 45–84 mm : datation moins fiable.</span>':'')}}
+  $('echoInfo').innerHTML=info;
+  if(ddr==null||ref==null)return null;
+  const conc=ddr+14, dpa=$('conv').value==='fr'?addM(conc,9):ddr+280;
+  let m=0;while(m<12&&addM(conc,m+1)<=ref)m++;
+  return {ddr,conc,dpa,ref,age:ref-ddr,mois:ref<conc?0:m+1};
+}
+
+function drawCal(ref){
+  const y0=new Date(ref*DAY).getUTCFullYear();let h='';
+  for(let m=0;m<12;m++){const s=Math.round(Date.UTC(y0,m,1)/DAY),e=Math.round(Date.UTC(y0,m+1,1)/DAY),a1=A(s),a2=a1+K(e-s);
+    h+=`<path d="${sec(a1,a2,252,296)}" style="fill:${m%2?'var(--soft)':'var(--card)'};stroke:var(--line)"/>`;
+    h+=ttext((a1+a2)/2,280,fMo.format(new Date(s*DAY)),'font:600 15px Manrope,sans-serif;fill:var(--ink)');
+    for(let d=0;d<e-s;d++){const a=A(s+d);h+=tline(a,252,d===0?268:(d+1)%5===0?261:256,`stroke:var(--mut);stroke-width:${d===0?1.6:.6}`)}}
+  $('cal').innerHTML=h;
+}
+
+function drawDisc(s){
+  const {ddr,conc,dpa}=s, m3=addM(conc,3)-ddr, m6=addM(conc,6)-ddr, end=308;
+  let h=`<circle cx="${C}" cy="${C}" r="248" style="fill:var(--card);stroke:var(--line);filter:drop-shadow(0 3px 6px #0002)"/>`;
+  [[0,m3,'var(--t1)'],[m3,m6,'var(--t2)'],[m6,end,'var(--t3)']].forEach(([a,b,c])=>h+=`<path d="${sec(K(a),K(b),206,246)}" style="fill:${c}"/>`);
+  for(let w=0;w<=44;w++){h+=tline(K(w*7),w%2?238:232,246,`stroke:var(--ink);stroke-width:${w%2?.8:1.4}`);
+    if(w%2===0)h+=ttext(K(w*7),219,w,'font:800 14px Manrope,sans-serif;fill:var(--ink)')}
+  h+=ttext(K(end+10),226,'SA','font:600 13px Manrope,sans-serif;fill:var(--mut)');
+  for(let k=1;k<=9;k++){const a=addM(conc,k-1)-ddr,b=addM(conc,k)-ddr;
+    h+=`<path d="${sec(K(a),K(b),178,202)}" style="fill:${k%2?'var(--blush)':'var(--card)'};stroke:var(--line)"/>`;
+    h+=ttext(K((a+b)/2),190,ord(k)+' mois','font:600 12px Manrope,sans-serif;fill:var(--rose)')}
+  [['Écho T1',77,97],['Écho T2',140,174],['Écho T3',210,244]].forEach(([n,a,b],i)=>{
+    h+=`<path d="${sec(K(a),K(b),150,172)}" style="fill:var(--rose)"/><path id="ep${i}" d="${arc(K(a)-6,K(b)+6,157)}" fill="none"/>`;
+    h+=`<text style="font:800 11px Manrope,sans-serif;fill:var(--card)"><textPath href="#ep${i}" startOffset="50%" text-anchor="middle">${n}</textPath></text>`});
+  const dk=dpa-ddr;h+=tline(K(dk),150,246,'stroke:var(--acc);stroke-width:3');
+  h+=ttext(K(dk)+4.5,161,'DPA','font:800 12px Manrope,sans-serif;fill:var(--acc)');
+  $('disc').innerHTML=h;
+  const tgt=A(ddr);rotCur=rotCur==null?tgt:rotCur+((((tgt-rotCur)%360)+540)%360-180);
+  $('disc').style.transform=`rotate(${rotCur}deg)`;$('disc').style.transformOrigin='300px 300px';
+}
+
+function drawCenter(s){
+  const w=Math.floor(s.age/7),j=s.age-w*7;
+  $('center').innerHTML=`<circle cx="${C}" cy="${C}" r="146" style="fill:var(--bg);stroke:var(--line)"/>`+
+   `<text x="${C}" y="268" text-anchor="middle" style="font:800 64px Manrope,sans-serif;fill:var(--rose)">${s.age<0?'—':w}</text>`+
+   `<text x="${C}" y="306" text-anchor="middle" style="font:800 22px Manrope,sans-serif;fill:var(--ink)">${s.age<0?'':'SA + '+j+' j'}</text>`+
+   `<text x="${C}" y="340" text-anchor="middle" style="font:600 15px Manrope,sans-serif;fill:var(--mut)">${esc(FS(s.ref))}</text>`+
+   `<text x="${C}" y="364" text-anchor="middle" style="font:600 14px Manrope,sans-serif;fill:var(--mut)">${s.mois?ord(s.mois)+' mois':''}</text>`;
+  const tgt=A(s.ref);needCur=needCur==null?tgt:needCur+((((tgt-needCur)%360)+540)%360-180);
+  $('needle').innerHTML=`<line x1="${C}" y1="${C-146}" x2="${C}" y2="${C-298}" style="stroke:var(--acc);stroke-width:3;stroke-linecap:round"/><circle cx="${C}" cy="${C-298}" r="6" style="fill:var(--acc)"/>`;
+  $('needle').style.transform=`rotate(${needCur}deg)`;$('needle').style.transformOrigin='300px 300px';
+}
+
+function events(s){
+  const {ddr,conc,dpa}=s, W=(w,j=0)=>ddr+w*7+j, M=k=>addM(conc,k);
+  const e=[
+   {t:'1re consultation et déclaration de grossesse',a:ddr+28,b:M(3)-1,n:'Avant la fin du 3e mois. Groupe sanguin, RAI, sérologies (toxoplasmose, rubéole, syphilis, VIH, hépatites B et C).'},
+   {t:'Entretien prénatal précoce',a:ddr+42,b:M(4)-1,n:'Obligatoire, proposé dès la déclaration de grossesse.',c:'repère'},
+   {t:'Échographie du 1er trimestre et dépistage combiné',a:W(11),b:W(13,6),n:'Datation (LCC), clarté nucale, marqueurs sériques.'},
+   {t:'Échographie du 2e trimestre',a:W(20),b:W(24,6),n:'Échographie morphologique, idéalement vers 22 SA.'},
+   {t:'Vaccination contre la coqueluche',a:W(20),b:W(36),n:'À chaque grossesse.'},
+   {t:'HGPO 75 g',a:W(24),b:W(28),n:'Dépistage du diabète gestationnel.',c:'si facteurs de risque'},
+   {t:'Prophylaxie anti-D',a:W(27),b:W(29),n:'Injection systématique vers 28 SA.',c:'si Rh−'},
+   {t:'Échographie du 3e trimestre',a:W(30),b:W(34,6),n:'Croissance et présentation, idéalement vers 32 SA.'},
+   {t:'Prélèvement vaginal (streptocoque B)',a:W(34),b:W(38),n:''},
+   {t:'Date prévue d\'accouchement',a:dpa,b:dpa,n:$('conv').value==='fr'?'41 SA, convention française.':'40 SA, convention OMS.'},
+   {t:'Consultation postnatale',a:dpa+42,b:dpa+56,n:'6 à 8 semaines après l\'accouchement (calculée sur la DPA).'}];
+  const notes={4:'Sérologie toxoplasmose mensuelle si non immunisée.',6:'Ag HBs, NFS ; RAI si Rh− ou antécédent transfusionnel.',8:'Consultation d\'anesthésie ; RAI si Rh−.',9:'RAI si Rh−.'};
+  for(let k=4;k<=9;k++)e.push({t:`Consultation du ${ord(k)} mois`,a:M(k-1),b:M(k)-1,n:notes[k]||''});
+  const [pre,post]=$('sit').value.split(',').map(Number);
+  e.push({t:'Début du congé maternité',a:dpa-pre*7,b:dpa-pre*7,n:`${pre} semaines avant la DPA.`});
+  e.sort((x,y)=>x.a-y.a||x.b-y.b);
+  EV=e; CONG=[pre,post];
+  $('evts').innerHTML=e.map(x=>{const past=s.ref>x.b,now=!past&&s.ref>=x.a,d=x.a-s.ref;
+    const st=past?'Passé':now?'En cours':d<14?`Dans ${d} j`:`Dans ${Math.round(d/7)} sem.`;
+    const when=x.a===x.b?F(x.a):`${F1(x.a,x.b)} → ${F(x.b)}`;
+    const sa=x.a===x.b?SA(x.a-ddr):`${SA(x.a-ddr)} → ${SA(x.b-ddr)}`;
+    return `<li class="${past?'past':''}"><div class="when">${when}<span>${sa}</span></div><div class="what"><b>${x.t}</b>${x.c?`<span class="tag">${x.c}</span>`:''}${x.n?`<p>${x.n}</p>`:''}</div><span class="st ${now?'now':''}">${st}</span></li>`}).join('');
+  $('cBar').innerHTML=`<div class="pre" style="flex:${pre}">${pre} sem.</div><div class="post" style="flex:${post}">${post} sem.</div>`;
+  $('cDates').innerHTML=`<span>Début : <b>${F(dpa-pre*7)}</b></span><span>DPA : <b>${F(dpa)}</b></span><span>Fin : <b>${F(dpa+post*7-1)}</b></span>`;
+}
+
+// Hauteur utérine : 4 cm par mois révolu jusqu'au 7e mois (28 cm), puis +2 cm par mois (30 au 8e, 32 au 9e)
+function hu(s){const m=(s.ref-s.conc)/30.4375;if(m<3)return null;return Math.round(Math.min(34,m<=7?4*m:28+2*(m-7)))}
+function huTxt(s){const h=hu(s);return h==null?'Non mesurée avant le 4e mois':`≈ ${h} cm (± 2 cm)`}
+
+function update(){
+  const s=compute(); S=s;
+  if(!s){$('terme').textContent='—';return}
+  const w=Math.floor(s.age/7),j=s.age-w*7, tri=s.mois<=3?1:s.mois<=6?2:3;
+  $('refTxt').textContent='Le '+FL(s.ref);
+  $('terme').innerHTML=s.age<0?'—':`${w} SA <small>+ ${j} j</small>`;
+  $('oDpa').textContent=F(s.dpa)+' ('+SA(s.dpa-s.ddr)+')';
+  $('oConc').textContent=F(s.conc); $('oDdr').textContent=F(s.ddr);
+  $('oMois').textContent=s.mois===0?'Avant le début de grossesse':s.mois>9?'Au-delà du 9e mois':`${ord(s.mois)} mois · ${ord(tri)} trimestre`;
+  $('oHu').textContent=huTxt(s);
+  const r=s.dpa-s.ref;$('oRest').textContent=r>=0?`${r} j (${Math.floor(r/7)} sem. ${r%7} j)`:`Dépassée de ${-r} j`;
+  const qd=(+$('qw').value||0)*7+(+$('qj').value||0);$('qOut').textContent=F(s.ddr+qd);
+  drawCal(s.ref);drawDisc(s);drawCenter(s);events(s);fillMsg();
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==mode);update()}));
+['ddr','cyc','conc','edate','lcc','conv','ref','sit','qw','qj'].forEach(id=>$(id).addEventListener('input',update));
+const shift=d=>{const r=toN($('ref').value)??TODAY;$('ref').value=toISO(r+d);update()};
+$('m7').addEventListener('click',()=>shift(-7));$('p7').addEventListener('click',()=>shift(7));
+$('tod').addEventListener('click',()=>{$('ref').value=toISO(TODAY);update()});
+$('wheel').addEventListener('click',ev=>{
+  if(!S)return;const svg=$('wheel'),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;
+  const p=pt.matrixTransform(svg.getScreenCTM().inverse()),dx=p.x-C,dy=p.y-C;if(Math.hypot(dx,dy)<146)return;
+  const a=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;let k=((a-A(S.ddr))%360+360)%360/360*Y;if(k>335)k-=Y;
+  $('ref').value=toISO(S.ddr+Math.round(k));update()});
+$('copy').addEventListener('click',async()=>{
+  if(!S)return;const txt=`Le ${FL(S.ref)} : ${SA(S.age)}. DPA : ${F(S.dpa)}. Début de grossesse : ${F(S.conc)}. DDR : ${F(S.ddr)}. Hauteur utérine attendue : ${huTxt(S)}.`;
+  try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='Copié.'}catch(e){$('copyMsg').textContent='Copie refusée par le navigateur.'}});
+// ---- Envoi à la patiente ----
+const PT={'HGPO 75 g':'Test de dépistage du diabète de grossesse (HGPO)','Prophylaxie anti-D':'Injection d\'anti-D','Échographie du 1er trimestre et dépistage combiné':'Échographie du 1er trimestre et prise de sang de dépistage','Prélèvement vaginal (streptocoque B)':'Prélèvement vaginal (recherche du streptocoque B)'};
+const CP={'si Rh−':'si vous êtes de rhésus négatif','si facteurs de risque':'si elle vous est prescrite'};
+const isCond=x=>x.c&&x.c.startsWith('si');
+function pItems(){
+  const fut=$('pFut').checked,cond=$('pCond').checked;
+  return EV.filter(x=>!(fut&&S.ref>x.b)&&(cond||!isCond(x))&&!/^Date prévue|^Début du congé/.test(x.t))
+    .map(x=>({when:x.a===x.b?'Le '+F(x.a):`Entre le ${F1(x.a,x.b)} et le ${F(x.b)}`,what:(PT[x.t]||x.t)+(isCond(x)?' ('+CP[x.c]+')':''),sa:x.a===x.b?SA(x.a-S.ddr):`${SA(x.a-S.ddr)} à ${SA(x.b-S.ddr)}`}));
+}
+function patientMsg(){
+  const nm=$('pName').value.trim(),sg=$('pSign').value.trim(),[pre,post]=CONG;
+  const L=[`Bonjour${nm?' '+nm:''},`,'','Voici le calendrier de suivi de votre grossesse.','',
+    `Date prévue d'accouchement : ${FL(S.dpa)}`,
+    `Congé maternité : du ${F(S.dpa-pre*7)} au ${F(S.dpa+post*7-1)} (dates indicatives)`,'','Vos rendez-vous et examens :'];
+  pItems().forEach(i=>L.push(`• ${i.when} : ${i.what}`));
+  L.push('','Ces dates sont indicatives : nous fixerons ensemble chaque rendez-vous.');
+  if(sg)L.push('',sg);
+  return L.join('\n');
+}
+function setMail(){const m=$('pMail').value.trim();
+  $('pMailA').href=`mailto:${encodeURIComponent(m)}?subject=${encodeURIComponent('Calendrier de suivi de grossesse')}&body=${encodeURIComponent($('pTxt').value)}`}
+function fillMsg(force){if(!S||!EV)return;if(!dirty||force){$('pTxt').value=patientMsg();dirty=false}setMail()}
+$('pTxt').addEventListener('input',()=>{dirty=true;setMail()});
+['pName','pSign','pFut','pCond'].forEach(id=>$(id).addEventListener('input',()=>fillMsg(true)));
+$('pMail').addEventListener('input',setMail);
+$('pMailA').addEventListener('click',()=>{$('pMsg').textContent='Si rien ne s\'ouvre, copiez le message et collez-le dans votre messagerie.'});
+$('pCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pTxt').value);$('pMsg').textContent='Message copié.'}catch(e){$('pTxt').select();$('pMsg').textContent='Copie refusée : le texte est sélectionné, faites Ctrl+C.'}});
+
+const pdfTxt=s=>String(s).replace(/−/g,'-').replace(/→/g,'-').replace(/≈/g,'env.').replace(/[’]/g,"'");
+function makePdf(){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),V=[125,74,158],nm=$('pName').value.trim(),sg=$('pSign').value.trim(),[pre,post]=CONG;
+  const T=(t,x,y,o)=>doc.text(pdfTxt(t),x,y,o);
+  doc.setFillColor(...V);doc.rect(0,0,210,36,'F');doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold');doc.setFontSize(20);T('Calendrier de suivi de grossesse',15,17);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);T((nm?nm+'  -  ':'')+'édité le '+F(TODAY),15,27);
+  doc.setFillColor(244,238,250);doc.roundedRect(15,44,180,26,3,3,'F');doc.setTextColor(...V);
+  doc.setFontSize(10);T("Date prévue d'accouchement",21,52);T('Congé maternité (indicatif)',112,52);
+  doc.setFont('helvetica','bold');doc.setFontSize(14);T(F(S.dpa),21,62);
+  doc.setFontSize(11);T(`du ${F(S.dpa-pre*7)}`,112,60);T(`au ${F(S.dpa+post*7-1)}`,112,66);
+  let y=84;doc.setTextColor(36,28,43);doc.setFontSize(13);T('Vos rendez-vous et examens',15,y);y+=4;
+  // Une seule page : la liste occupe au plus 268 - 88 mm ; on resserre lignes et texte jusqu'à ce qu'elle tienne
+  const items=pItems(),AV=sg?176:182;let s=1,rows;
+  const lay=k=>{doc.setFont('helvetica','normal');doc.setFontSize(11*k);
+    return items.map(i=>{const w=doc.splitTextToSize(pdfTxt(i.what),112);return {i,w,h:Math.max(w.length*4.6*k+5*k,11.5*k)}})};
+  for(;;){rows=lay(s);if(rows.reduce((a,r)=>a+r.h,0)<=AV||s<=0.7)break;s=Math.round((s-0.05)*100)/100}
+  rows.forEach(({i,w,h})=>{
+    doc.setDrawColor(231,224,238);doc.line(15,y,195,y);
+    doc.setFont('helvetica','bold');doc.setFontSize(10.5*s);doc.setTextColor(...V);T(i.when.replace(/^Le |^Entre le /,''),15,y+5*s);
+    doc.setFont('helvetica','normal');doc.setFontSize(9*s);doc.setTextColor(107,97,117);T(i.sa,15,y+9.5*s);
+    doc.setFontSize(11*s);doc.setTextColor(36,28,43);doc.text(w,80,y+5*s);y+=h});
+  doc.setDrawColor(231,224,238);doc.line(15,y,195,y);
+  const fy=Math.min(Math.max(y+8,250),sg?280:286);
+  doc.setFontSize(9.5);doc.setTextColor(107,97,117);
+  T('Ces dates sont indicatives : nous fixerons ensemble chaque rendez-vous.',15,fy);
+  if(sg){doc.setFont('helvetica','bold');doc.setTextColor(...V);doc.setFontSize(11);T(sg,15,fy+7)}
+  return doc.output('blob');
+}
+const pdfName=()=>{const nm=$('pName').value.trim().replace(/[^\p{L}\p{N}-]+/gu,'-');return `calendrier-grossesse${nm?'-'+nm:''}.pdf`};
+async function pdfLocal(){
+  const blob=makePdf(),name=pdfName(),file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Calendrier de suivi de grossesse'});$('pMsg').textContent='Fiche partagée.';return}
+    catch(e){if(e&&e.name==='AbortError'){$('pMsg').textContent='Partage annulé.';return}}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);$('pMsg').textContent='Fiche PDF téléchargée.'}
+$('pPdf').addEventListener('click',async()=>{
+  if(!S)return;if(!DL){try{await pdfLocal()}catch(e){$('pMsg').textContent='Impossible de créer la fiche PDF.'}return}$('pMsg').textContent='';
+  try{const nm=$('pName').value.trim().replace(/[^\p{L}\p{N}-]+/gu,'-');
+    const r=await DL.save({filename:`calendrier-grossesse${nm?'-'+nm:''}.pdf`,data:makePdf()});
+    if(r&&r.status==='saved')$('pMsg').textContent='Fiche PDF enregistrée.'}
+  catch(e){const c=e&&e.code;$('pMsg').textContent=c==='declined'?'Téléchargement annulé.':c==='rate_limited'?'Patientez un instant puis réessayez.':'Téléchargement impossible ici : copiez le message.';
+    if(['unavailable','host_unavailable','not_granted','capability_disabled','capability_removed'].includes(c))$('pPdf').hidden=true}});
+if(window.jspdf)$('pPdf').hidden=false;
+(async()=>{try{DL=window.claude&&await window.claude.use('downloads')}catch(e){DL=null}})();
+if(navigator.share){$('pShare').hidden=false;$('pShare').addEventListener('click',async()=>{
+  try{await navigator.share({title:'Calendrier de suivi de grossesse',text:$('pTxt').value})}catch(e){}})}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+update();
+}
+</script>
+</body>
+</html>
