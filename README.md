@@ -1,6 +1,6 @@
 # Roulette obstétricale
 
-Application web pour le suivi de grossesse : terme (SA + jours), date prévue d'accouchement, hauteur utérine attendue, calendrier du suivi prénatal, congé maternité, et envoi du calendrier à la patiente (message ou fiche PDF d'une page).
+Application web pour le suivi de grossesse : roulette que l'on fait tourner à la main, terme (SA + jours) saisi ou calculé, date prévue d'accouchement, hauteur utérine attendue, calendrier du suivi prénatal, congé maternité, et envoi du calendrier à la patiente (message ou fiche PDF d'une page).
 
 Elle s'installe sur téléphone, tablette et ordinateur, puis fonctionne hors connexion. Aucune donnée de patiente n'est enregistrée ni envoyée : tout est calculé dans le navigateur.
 
@@ -35,9 +35,19 @@ Ouvrez-la une fois avec une connexion pour qu'elle soit disponible hors ligne en
 
 ## Mettre à jour l'application
 
-1. Remplacez les fichiers modifiés dans le dépôt (**Add file → Upload files**).
-2. Dans `sw.js`, changez la ligne `const VERSION = 'roulette-v1';` en `'roulette-v2'` (puis v3…).
-3. Sur les appareils, fermez puis rouvrez l'application (deux fois si besoin) pour charger la nouvelle version.
+### Avec de nouveaux fichiers (par exemple fournis par Claude)
+1. Dans le dépôt : **Add file → Upload files**, glissez les fichiers modifiés (`index.html`, `sw.js`…). Les fichiers du même nom sont remplacés.
+2. **Commit changes**. GitHub Pages republie le site en une à deux minutes (onglet **Actions** : coche verte = en ligne).
+
+### Directement sur GitHub (petites retouches)
+1. Cliquez sur le fichier (par exemple `index.html`), puis sur le **crayon** (Edit this file).
+2. Modifiez, puis **Commit changes**.
+   - Couleurs : en haut de `index.html`, dans `:root`, chaque variable a deux valeurs `light-dark(mode clair, mode sombre)` ; `--rose` est la couleur principale (violet mauve).
+   - Textes : cherchez la phrase avec Ctrl+F (Cmd+F sur Mac) dans l'éditeur.
+
+### À chaque mise à jour
+- Dans `sw.js`, augmentez le numéro : `const VERSION = 'roulette-v2';` → `'roulette-v3'`, etc. Sans cela, les appareils où l'app est installée gardent l'ancienne version.
+- Sur les appareils, fermez puis rouvrez l'application (deux fois si besoin).
 
 ## Envoi à la patiente
 

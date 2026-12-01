@@ -1,6 +1,6 @@
 // Roulette obstétricale — fonctionnement hors connexion.
 // Changez VERSION à chaque mise à jour des fichiers pour que les appareils récupèrent la nouvelle version.
-const VERSION = 'roulette-v1';
+const VERSION = 'roulette-v2';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
